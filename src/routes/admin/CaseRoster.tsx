@@ -10,9 +10,11 @@ import { FilterChips } from '@/components/ui/FilterChips';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { RecordPaymentDialog } from '@/features/cases/RecordPaymentDialog';
+import { UrgencyDialog } from '@/features/cases/UrgencyDialog';
+import { isLate, recentlyReminded, remindSummary } from '@/features/cases/reminders';
 import { adminApi, casesApi } from '@/lib/api/endpoints';
 import { errorMessage } from '@/lib/api/client';
-import type { ParticipantDto, RemindResult } from '@/lib/api/types';
+import type { ParticipantDto } from '@/lib/api/types';
 import { daysUntil, formatAge, formatCents, formatDate } from '@/lib/format';
 import { queries } from '@/lib/query/keys';
 
@@ -24,24 +26,6 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'pending', label: 'À valider' },
   { value: 'confirmed', label: 'Confirmés' },
 ];
-
-/** Same window the server enforces: one manual reminder per member per 24 h. */
-const REMIND_THROTTLE_MS = 24 * 60 * 60 * 1000;
-
-function isLate(p: ParticipantDto): boolean {
-  return p.participant && (p.status === 'NONE' || p.status === 'REJECTED');
-}
-
-function recentlyReminded(p: ParticipantDto): boolean {
-  return p.lastReminderAt !== null && Date.now() - new Date(p.lastReminderAt).getTime() < REMIND_THROTTLE_MS;
-}
-
-function remindSummary(r: RemindResult): string {
-  const parts = [`${r.sent} relance${r.sent > 1 ? 's' : ''} envoyée${r.sent > 1 ? 's' : ''}`];
-  if (r.throttled > 0) parts.push(`${r.throttled} déjà relancé${r.throttled > 1 ? 's' : ''} il y a moins de 24 h`);
-  if (r.notLate > 0) parts.push(`${r.notLate} déjà à jour`);
-  return parts.join(' · ') + '.';
-}
 
 function matches(filter: Filter, p: ParticipantDto): boolean {
   switch (filter) {
@@ -63,6 +47,7 @@ export default function CaseRoster() {
   const [filter, setFilter] = useState<Filter>('all');
   const [recording, setRecording] = useState<ParticipantDto | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [editUrgency, setEditUrgency] = useState(false);
   const [remindNote, setRemindNote] = useState<string | null>(null);
 
   const detail = useQuery({
@@ -148,6 +133,15 @@ export default function CaseRoster() {
         )}
       </div>
 
+      {open && (
+        <p className="-mt-2 text-[12px] text-ink-muted">
+          Devient urgent {c.urgencyWindowDays} jour{c.urgencyWindowDays > 1 ? 's' : ''} avant l'échéance
+          {!c.customUrgencyWindow && ' (délai par défaut)'} ·{' '}
+          <button type="button" className="font-extrabold text-accent hover:underline" onClick={() => setEditUrgency(true)}>
+            Modifier le délai
+          </button>
+        </p>
+      )}
       {open && remaining >= 0 && (
         <p className="-mt-2 text-[12px] text-ink-muted">
           Rappels automatiques par courriel 7 jours puis 1 jour avant l'échéance, aux participants qui n'ont rien
@@ -255,6 +249,8 @@ export default function CaseRoster() {
           onClose={() => setRecording(null)}
         />
       )}
+
+      {editUrgency && <UrgencyDialog item={c} onClose={() => setEditUrgency(false)} />}
 
       {confirmClose && (
         <Dialog

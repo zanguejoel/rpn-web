@@ -12,6 +12,7 @@ import { queries } from '@/lib/query/keys';
 const ACTION: Record<AuditAction, { label: string; tone: BadgeTone }> = {
   CASE_OPENED: { label: 'Cas ouvert', tone: 'neutral' },
   CASE_CLOSED: { label: 'Cas clôturé', tone: 'neutral' },
+  CASE_UPDATED: { label: 'Cas modifié', tone: 'neutral' },
   CONTRIBUTION_VALIDATED: { label: 'Paiement confirmé', tone: 'confirmed' },
   CONTRIBUTION_REJECTED: { label: 'Preuve rejetée', tone: 'urgent' },
   // Highlighted: no proof backs it, only the treasurer's word.

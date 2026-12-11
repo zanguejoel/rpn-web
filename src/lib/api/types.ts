@@ -95,6 +95,10 @@ export interface CaseDetailDto extends CaseSummaryDto {
   iAmParticipant: boolean;
   /** Where members send their money; null until an admin sets it. */
   paymentInstructions: string | null;
+  /** Days before the deadline that this case turns urgent. */
+  urgencyWindowDays: number;
+  /** False when that figure is simply the association's default. */
+  customUrgencyWindow: boolean;
 }
 
 export type ParticipantStatus = 'NONE' | ContributionStatus;
@@ -128,6 +132,7 @@ export interface ParticipantsResponse {
 export type AuditAction =
   | 'CASE_OPENED'
   | 'CASE_CLOSED'
+  | 'CASE_UPDATED'
   | 'CONTRIBUTION_VALIDATED'
   | 'CONTRIBUTION_REJECTED'
   | 'PAYMENT_RECORDED'
@@ -148,6 +153,8 @@ export interface AuditLogDto {
 export interface SettingsDto {
   associationName: string;
   paymentInstructions: string | null;
+  /** Days before its deadline that an open case turns urgent, unless it has its own delay. */
+  urgencyWindowDays: number;
 }
 
 export interface PresignedUpload {

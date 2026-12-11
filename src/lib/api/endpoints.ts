@@ -83,8 +83,12 @@ export const adminApi = {
   auditLog: (page = 0, size = 50) =>
     api.get<PageResponse<AuditLogDto>>(`/admin/audit-log${query({ page, size })}`),
   settings: () => api.get<SettingsDto>('/admin/settings'),
-  updateSettings: (paymentInstructions: string) =>
-    api.patch<SettingsDto>('/admin/settings', { paymentInstructions }),
+  /** Only the fields given change. */
+  updateSettings: (input: { paymentInstructions?: string; urgencyWindowDays?: number }) =>
+    api.patch<SettingsDto>('/admin/settings', input),
+  /** null goes back to the association's default. */
+  changeUrgency: (caseId: string, days: number | null) =>
+    api.put<CaseDetailDto>(`/cases/${caseId}/urgency`, { days }),
   /** memberIds omitted: every late participant. */
   remind: (caseId: string, memberIds?: string[]) =>
     api.post<RemindResult>(`/cases/${caseId}/reminders`, memberIds ? { memberIds } : {}),
@@ -128,6 +132,8 @@ export interface OpenCaseInput {
   deadline: string;
   /** Omitted means every active member. */
   participantIds?: string[] | undefined;
+  /** Omitted means the association's default. */
+  urgencyWindowDays?: number | undefined;
 }
 
 export interface RecordPaymentInput {

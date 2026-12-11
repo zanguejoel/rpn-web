@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
+import { RemindDialog } from '@/features/cases/RemindDialog';
+import { remindSummary } from '@/features/cases/reminders';
 import { adminApi } from '@/lib/api/endpoints';
 import { errorMessage } from '@/lib/api/client';
 import type { EmailDto, EmailKind, EmailStatus } from '@/lib/api/types';
@@ -32,6 +34,8 @@ const STATUS: Record<EmailStatus, { label: string; tone: BadgeTone }> = {
  */
 export default function AdminEmails() {
   const [page, setPage] = useState(0);
+  const [reminding, setReminding] = useState(false);
+  const [remindNote, setRemindNote] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
   const delivery = useQuery({ queryKey: queries.admin.emailDelivery.queryKey, queryFn: adminApi.emailDelivery });
@@ -47,6 +51,16 @@ export default function AdminEmails() {
       <PageHeader
         title="Courriels"
         subtitle="Annonces de cas, rappels d'échéance, relances et invitations envoyés par le système."
+        actions={
+          <Button
+            onClick={() => {
+              setRemindNote(null);
+              setReminding(true);
+            }}
+          >
+            Envoyer un rappel
+          </Button>
+        }
       />
 
       {!realDelivery && (
@@ -58,6 +72,23 @@ export default function AdminEmails() {
             habituels.
           </p>
         </div>
+      )}
+
+      {remindNote && (
+        <p role="status" className="rounded-[var(--radius-card)] bg-accent-pale px-4 py-2.5 text-[13px] font-semibold text-accent">
+          {remindNote}
+        </p>
+      )}
+
+      {reminding && (
+        <RemindDialog
+          onClose={() => setReminding(false)}
+          onSent={(result) => {
+            setReminding(false);
+            setPage(0);
+            setRemindNote(remindSummary(result, realDelivery));
+          }}
+        />
       )}
 
       {emails.isLoading ? (

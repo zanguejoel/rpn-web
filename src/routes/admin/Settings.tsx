@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/components/ui/States';
+import { TextField } from '@/components/ui/TextField';
+import { parseUrgencyDays, URGENCY_MAX, URGENCY_MIN } from '@/features/cases/urgency';
 import { adminApi } from '@/lib/api/endpoints';
 import { errorMessage } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -23,7 +25,7 @@ export default function AdminSettings() {
   const instructions = draft ?? stored;
 
   const save = useMutation({
-    mutationFn: () => adminApi.updateSettings(instructions),
+    mutationFn: () => adminApi.updateSettings({ paymentInstructions: instructions }),
     onSuccess: async () => {
       setSaved(true);
       setDraft(null);
@@ -72,6 +74,72 @@ export default function AdminSettings() {
           </Button>
         )}
       </Card>
+
+      {settings.data && <UrgencySetting stored={settings.data.urgencyWindowDays} isAdmin={isAdmin} />}
     </section>
+  );
+}
+
+/** Its own form: saving a delay must never re-send, or look like it changes, where members pay. */
+function UrgencySetting({ stored, isAdmin }: { stored: number; isAdmin: boolean }) {
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? String(stored);
+  const days = parseUrgencyDays(value);
+  const dirty = draft !== null && days !== stored;
+
+  const save = useMutation({
+    mutationFn: (urgencyWindowDays: number) => adminApi.updateSettings({ urgencyWindowDays }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin'] }),
+        queryClient.invalidateQueries({ queryKey: ['cases'] }),
+      ]);
+      setDraft(null);
+    },
+  });
+
+  return (
+    <Card>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (dirty && days !== null) save.mutate(days);
+        }}
+      >
+        <div>
+          <h2 className="font-display text-sm font-bold text-ink">Délai d'urgence</h2>
+          <p className="mt-1 text-[12px] text-ink-muted">
+            Nombre de jours avant l'échéance à partir duquel un cas ouvert devient « Urgent ». S'applique à tous les cas
+            qui n'ont pas leur propre délai.
+          </p>
+        </div>
+        <div className="max-w-48">
+          <TextField
+            label="Jours avant l'échéance"
+            type="number"
+            inputMode="numeric"
+            min={URGENCY_MIN}
+            max={URGENCY_MAX}
+            value={value}
+            readOnly={!isAdmin}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              save.reset();
+            }}
+            error={days === null ? `Entre ${URGENCY_MIN} et ${URGENCY_MAX} jours.` : undefined}
+          />
+        </div>
+        {!isAdmin && <p className="text-[12px] text-ink-muted">Lecture seule : réservé aux administrateurs.</p>}
+        {save.isError && <p role="alert" className="text-[12px] font-semibold text-urgent-ink">{errorMessage(save.error)}</p>}
+        {save.isSuccess && !dirty && <p role="status" className="text-[12px] font-semibold text-confirmed-ink">Enregistré.</p>}
+        {isAdmin && (
+          <Button type="submit" className="self-start" loading={save.isPending} disabled={!dirty || days === null}>
+            Enregistrer
+          </Button>
+        )}
+      </form>
+    </Card>
   );
 }

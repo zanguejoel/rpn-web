@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { TextField } from '@/components/ui/TextField';
+import { parseUrgencyDays, URGENCY_MAX, URGENCY_MIN } from '@/features/cases/urgency';
 import { adminApi } from '@/lib/api/endpoints';
 import { errorMessage } from '@/lib/api/client';
 import { formatCents } from '@/lib/format';
@@ -38,11 +39,16 @@ export default function OpenCase() {
     [members.data],
   );
 
+  const settings = useQuery({ queryKey: queries.admin.settings.queryKey, queryFn: adminApi.settings });
+  const defaultUrgency = settings.data?.urgencyWindowDays;
+
   const [deceasedName, setDeceasedName] = useState('');
   const [dateOfDeath, setDateOfDeath] = useState(isoDate());
   const [beneficiaryId, setBeneficiaryId] = useState('');
   const [amount, setAmount] = useState('50');
   const [deadline, setDeadline] = useState(isoDate(14));
+  // Empty follows the association's default, including if that changes later.
+  const [urgency, setUrgency] = useState('');
   // null = untouched, meaning every active member; the first tick or untick turns it into an explicit
   // choice that then stands. Derived during render rather than seeded from an effect.
   const [chosen, setChosen] = useState<Set<string> | null>(null);
@@ -52,6 +58,7 @@ export default function OpenCase() {
 
   const amountCents = Math.round(Number(amount.replace(/\s/g, '').replace(',', '.')) * 100);
   const amountValid = Number.isFinite(amountCents) && amountCents > 0;
+  const urgencyDays = urgency.trim() === '' ? undefined : parseUrgencyDays(urgency);
   const count = selected.size;
   const beneficiaryTicked = beneficiaryId !== '' && selected.has(beneficiaryId);
 
@@ -61,6 +68,7 @@ export default function OpenCase() {
     !amountValid && 'un montant valide',
     deadline <= isoDate() && 'une échéance dans le futur',
     dateOfDeath > isoDate() && 'une date de décès passée',
+    urgencyDays === null && "un délai d'urgence valide",
     count === 0 && 'au moins un participant',
   ].filter(Boolean) as string[];
 
@@ -73,6 +81,7 @@ export default function OpenCase() {
         contributionPerMemberCents: amountCents,
         deadline,
         participantIds: [...selected],
+        urgencyWindowDays: urgencyDays ?? undefined,
       }),
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ['cases'] });
@@ -145,6 +154,18 @@ export default function OpenCase() {
               error={amount && !amountValid ? 'Montant invalide.' : undefined}
             />
             <TextField label="Date limite" type="date" value={deadline} min={isoDate(1)} onChange={(e) => setDeadline(e.target.value)} />
+            <TextField
+              label="Devient urgent (jours avant l'échéance)"
+              type="number"
+              inputMode="numeric"
+              min={URGENCY_MIN}
+              max={URGENCY_MAX}
+              value={urgency}
+              onChange={(e) => setUrgency(e.target.value)}
+              placeholder={defaultUrgency === undefined ? undefined : String(defaultUrgency)}
+              hint={defaultUrgency === undefined ? 'Facultatif.' : `Facultatif. Par défaut : ${defaultUrgency} jours.`}
+              error={urgencyDays === null ? `Entre ${URGENCY_MIN} et ${URGENCY_MAX} jours.` : undefined}
+            />
           </div>
         </Card>
 

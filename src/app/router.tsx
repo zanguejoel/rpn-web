@@ -44,6 +44,7 @@ const routes: RouteObject[] = [
       { path: '/connexion', element: <Login /> },
       { path: '/mot-de-passe-oublie', element: <ForgotPassword /> },
       { path: '/reinitialiser/:token', element: <ResetPassword /> },
+      { path: '/activer/:token', element: <ResetPassword activation /> },
     ],
   },
   // Unguarded on purpose: it explains itself to a signed-in visitor instead of silently redirecting.

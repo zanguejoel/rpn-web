@@ -20,6 +20,7 @@ const KIND: Record<EmailKind, string> = {
   PROOF_REJECTED: 'Preuve rejetée',
   INVITATION: 'Invitation',
   PASSWORD_RESET: 'Mot de passe',
+  ACCOUNT_ACTIVATION: 'Activation du compte',
 };
 
 const STATUS: Record<EmailStatus, { label: string; tone: BadgeTone }> = {

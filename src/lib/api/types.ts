@@ -28,10 +28,19 @@ export interface MemberDto {
   id: string;
   rpnNumber: string;
   fullName: string;
-  email: string;
+  /** Null for a member added by hand without one: they cannot sign in. */
+  email: string | null;
   role: Role;
   associationName: string;
   status: MemberStatus;
+  /** False until a member added by hand sets their password. */
+  accountActivated: boolean;
+}
+
+/** activationUrl is shown once, like an invitation link; null without an email. */
+export interface CreatedMemberDto {
+  member: MemberDto;
+  activationUrl: string | null;
 }
 
 /** Mobile/JSON sign-in: both tokens in the body, stored in the OS keychain. */
@@ -107,7 +116,7 @@ export interface ParticipantDto {
   memberId: string;
   rpnNumber: string;
   fullName: string;
-  email: string;
+  email: string | null;
   /** False for someone who contributed without being on the list — shown so no money vanishes. */
   participant: boolean;
   status: ParticipantStatus;
@@ -118,6 +127,8 @@ export interface ParticipantDto {
   rejectionReason: string | null;
   /** Last reminder of any kind (automatic or "Relancer") sent for this case. */
   lastReminderAt: string | null;
+  /** False when reminders cannot reach them: no email, or a revoked account. */
+  reachable: boolean;
 }
 
 export interface ParticipantsResponse {
@@ -137,7 +148,11 @@ export type AuditAction =
   | 'CONTRIBUTION_REJECTED'
   | 'PAYMENT_RECORDED'
   | 'SETTINGS_UPDATED'
-  | 'REMINDERS_SENT';
+  | 'REMINDERS_SENT'
+  | 'MEMBER_CREATED'
+  | 'MEMBER_ACTIVATION_SENT'
+  | 'MEMBER_DEACTIVATED'
+  | 'MEMBER_REACTIVATED';
 
 export interface AuditLogDto {
   id: string;
@@ -169,6 +184,8 @@ export interface RemindResult {
   sent: number;
   throttled: number;
   notLate: number;
+  /** Late, but without an email or with a revoked account. */
+  unreachable: number;
 }
 
 export type InvitationStatus = 'PENDING' | 'USED' | 'EXPIRED' | 'REVOKED';
@@ -200,7 +217,8 @@ export type EmailKind =
   | 'MANUAL_REMINDER'
   | 'PROOF_REJECTED'
   | 'INVITATION'
-  | 'PASSWORD_RESET';
+  | 'PASSWORD_RESET'
+  | 'ACCOUNT_ACTIVATION';
 
 export type EmailStatus = 'PENDING' | 'SENT' | 'FAILED';
 

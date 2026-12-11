@@ -19,6 +19,10 @@ const ACTION: Record<AuditAction, { label: string; tone: BadgeTone }> = {
   PAYMENT_RECORDED: { label: 'Paiement saisi', tone: 'pending' },
   SETTINGS_UPDATED: { label: 'Paramètres', tone: 'neutral' },
   REMINDERS_SENT: { label: 'Relance', tone: 'neutral' },
+  MEMBER_CREATED: { label: 'Membre ajouté', tone: 'neutral' },
+  MEMBER_ACTIVATION_SENT: { label: 'Lien d\'activation', tone: 'neutral' },
+  MEMBER_DEACTIVATED: { label: 'Compte révoqué', tone: 'urgent' },
+  MEMBER_REACTIVATED: { label: 'Compte réactivé', tone: 'neutral' },
 };
 
 export default function AdminAuditLog() {

@@ -8,7 +8,7 @@ import { errorMessage } from '@/lib/api/client';
 import type { RemindResult } from '@/lib/api/types';
 import { formatAge, formatDate } from '@/lib/format';
 import { queries } from '@/lib/query/keys';
-import { isLate, recentlyReminded } from './reminders';
+import { canRemind, isLate } from './reminders';
 
 /**
  * Payment reminders from the Courriels screen: choose an open case, then which late members to chase.
@@ -29,7 +29,7 @@ export function RemindDialog({ onClose, onSent }: { onClose: () => void; onSent:
   });
 
   const late = (roster.data?.items ?? []).filter(isLate);
-  const available = late.filter((p) => !recentlyReminded(p)).map((p) => p.memberId);
+  const available = late.filter(canRemind).map((p) => p.memberId);
   const selected = available.filter((id) => chosen === null || chosen.has(id));
 
   const remind = useMutation({
@@ -112,24 +112,28 @@ export function RemindDialog({ onClose, onSent }: { onClose: () => void; onSent:
               </div>
               <ul className="max-h-64 overflow-y-auto">
                 {late.map((p) => {
-                  const recent = recentlyReminded(p);
+                  const blocked = !canRemind(p);
                   return (
                     <li key={p.memberId}>
                       <label
                         className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] ${
-                          recent ? 'opacity-60' : 'cursor-pointer hover:bg-surface-hover'
+                          blocked ? 'opacity-60' : 'cursor-pointer hover:bg-surface-hover'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={selected.includes(p.memberId)}
-                          disabled={recent}
+                          disabled={blocked}
                           onChange={() => toggle(p.memberId)}
                           className="size-4 accent-[var(--accent)]"
                         />
                         <span className="font-bold text-ink">{p.fullName}</span>
                         <span className="text-[11px] text-ink-muted">
-                          {p.lastReminderAt ? `relancé ${formatAge(p.lastReminderAt)}` : p.rpnNumber}
+                          {!p.reachable
+                            ? 'sans courriel ou compte révoqué'
+                            : p.lastReminderAt
+                              ? `relancé ${formatAge(p.lastReminderAt)}`
+                              : p.rpnNumber}
                         </span>
                       </label>
                     </li>
@@ -137,7 +141,7 @@ export function RemindDialog({ onClose, onSent }: { onClose: () => void; onSent:
                 })}
               </ul>
               {available.length === 0 && (
-                <p className="text-[12px] text-ink-muted">Tous ont déjà été relancés il y a moins de 24 heures.</p>
+                <p className="text-[12px] text-ink-muted">Personne à qui envoyer un rappel maintenant : déjà relancés il y a moins de 24 heures, ou injoignables par courriel.</p>
               )}
             </fieldset>
           )}

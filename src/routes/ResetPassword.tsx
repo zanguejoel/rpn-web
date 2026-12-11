@@ -7,8 +7,11 @@ import { TextField } from '@/components/ui/TextField';
 import { authApi } from '@/lib/api/endpoints';
 import { errorMessage } from '@/lib/api/client';
 
-/** Where the emailed reset link lands. A successful reset signs the member out of every device. */
-export default function ResetPassword() {
+/**
+ * Where the emailed reset link lands, and the activation link of a member an admin added (same token,
+ * different words). A successful reset signs the member out of every device.
+ */
+export default function ResetPassword({ activation = false }: { activation?: boolean }) {
   const { token = '' } = useParams();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -30,7 +33,7 @@ export default function ResetPassword() {
       await authApi.resetPassword(token, password);
       setDone(true);
     } catch (error) {
-      setServerError(errorMessage(error, 'Ce lien est invalide ou a expiré.'));
+      setServerError(errorMessage(error, 'Ce lien est invalide ou a expiré.').replace('de réinitialisation ', activation ? "d'activation " : 'de réinitialisation '));
     } finally {
       setBusy(false);
     }
@@ -43,10 +46,11 @@ export default function ResetPassword() {
         <Card className="w-full max-w-md">
           {done ? (
             <div className="text-center">
-              <h1 className="font-display text-lg font-bold text-ink">Mot de passe modifié</h1>
+              <h1 className="font-display text-lg font-bold text-ink">{activation ? 'Compte activé' : 'Mot de passe modifié'}</h1>
               <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">
-                Vous pouvez maintenant vous connecter avec votre nouveau mot de passe. Par sécurité, vos autres
-                sessions ont été fermées.
+                {activation
+                  ? 'Vous pouvez maintenant vous connecter avec votre adresse courriel et ce mot de passe.'
+                  : 'Vous pouvez maintenant vous connecter avec votre nouveau mot de passe. Par sécurité, vos autres sessions ont été fermées.'}
               </p>
               <Link
                 to="/connexion"
@@ -58,11 +62,11 @@ export default function ResetPassword() {
           ) : (
             <form noValidate onSubmit={(event) => void onSubmit(event)} className="flex flex-col gap-4">
               <div>
-                <h1 className="font-display text-lg font-bold text-ink">Nouveau mot de passe</h1>
+                <h1 className="font-display text-lg font-bold text-ink">{activation ? 'Activez votre compte' : 'Nouveau mot de passe'}</h1>
                 <p className="mt-1 text-[13px] text-ink-muted">Choisissez un mot de passe d'au moins 8 caractères.</p>
               </div>
               <TextField
-                label="Nouveau mot de passe"
+                label={activation ? 'Mot de passe' : 'Nouveau mot de passe'}
                 type="password"
                 autoComplete="new-password"
                 value={password}

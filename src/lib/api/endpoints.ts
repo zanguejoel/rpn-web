@@ -2,6 +2,7 @@ import { api } from './client';
 import type {
   AuditLogDto,
   ParticipantsResponse,
+  CreatedMemberDto,
   SettingsDto,
   EmailDto,
   InvitationDto,
@@ -74,6 +75,13 @@ export const adminApi = {
     api.post<ContributionDto>(`/contributions/${contributionId}/reject`, { reason }),
   members: (page = 0, size = 50) =>
     api.get<PageResponse<MemberDto>>(`/admin/members${query({ page, size })}`),
+  createMember: (input: { fullName: string; email: string | null; role: Role }) =>
+    api.post<CreatedMemberDto>('/admin/members', input),
+  /** email sets or corrects the address of an account never activated. */
+  sendActivation: (memberId: string, email?: string) =>
+    api.post<CreatedMemberDto>(`/admin/members/${memberId}/activation`, email ? { email } : {}),
+  deactivateMember: (memberId: string) => api.post<MemberDto>(`/admin/members/${memberId}/deactivate`),
+  reactivateMember: (memberId: string) => api.post<MemberDto>(`/admin/members/${memberId}/reactivate`),
   participants: (caseId: string) => api.get<ParticipantsResponse>(`/cases/${caseId}/participants`),
   openCase: (input: OpenCaseInput) => api.post<CaseDetailDto>('/cases', input),
   closeCase: (caseId: string) => api.post<CaseDetailDto>(`/cases/${caseId}/close`),

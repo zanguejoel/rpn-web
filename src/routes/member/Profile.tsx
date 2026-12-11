@@ -86,7 +86,7 @@ export default function Profile() {
             <form onSubmit={(event) => void handleSubmit(onSubmit)(event)} noValidate className="flex flex-col gap-4">
               <h2 className="font-display text-sm font-bold text-ink">Informations personnelles</h2>
               <TextField label="Nom complet" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
-              <TextField label="Adresse courriel" value={member.email} readOnly disabled hint="Pour changer d'adresse, contactez votre administrateur." />
+              <TextField label="Adresse courriel" value={member.email ?? ''} readOnly disabled hint="Pour changer d'adresse, contactez votre administrateur." />
               <TextField label="Numéro RPN" value={member.rpnNumber} readOnly disabled />
 
               {serverError && <p role="alert" className="text-[12px] font-semibold text-urgent-ink">{serverError}</p>}

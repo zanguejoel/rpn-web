@@ -11,7 +11,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { RecordPaymentDialog } from '@/features/cases/RecordPaymentDialog';
 import { UrgencyDialog } from '@/features/cases/UrgencyDialog';
-import { isLate, recentlyReminded, remindSummary } from '@/features/cases/reminders';
+import { canRemind, isLate, recentlyReminded, remindSummary } from '@/features/cases/reminders';
 import { adminApi, casesApi } from '@/lib/api/endpoints';
 import { errorMessage } from '@/lib/api/client';
 import type { ParticipantDto } from '@/lib/api/types';
@@ -95,7 +95,7 @@ export default function CaseRoster() {
   const remaining = daysUntil(c.deadline);
   const rows = r.items.filter((p) => matches(filter, p));
   const unpaid = r.notDeclared + r.rejected;
-  const remindable = r.items.filter((p) => isLate(p) && !recentlyReminded(p)).length;
+  const remindable = r.items.filter(canRemind).length;
 
   return (
     <section className="flex flex-col gap-5">
@@ -120,7 +120,7 @@ export default function CaseRoster() {
               <Button
                 loading={remind.isPending && remind.variables === undefined}
                 disabled={remindable === 0}
-                title={remindable === 0 ? 'Tous les retardataires ont été relancés il y a moins de 24 h.' : undefined}
+                title={remindable === 0 ? 'Personne à relancer : déjà relancés il y a moins de 24 h, ou injoignables par courriel.' : undefined}
                 onClick={() => remind.mutate(undefined)}
               >
                 Relancer les retardataires ({remindable})
@@ -205,6 +205,9 @@ export default function CaseRoster() {
                     {p.status === 'REJECTED' && p.rejectionReason && (
                       <p className="mt-1 max-w-xs text-[11px] text-urgent-ink">Motif : {p.rejectionReason}</p>
                     )}
+                    {isLate(p) && !p.reachable && (
+                      <p className="mt-1 text-[11px] text-ink-muted">Sans courriel ou compte révoqué : pas de rappel</p>
+                    )}
                     {isLate(p) && p.lastReminderAt && (
                       <p className="mt-1 text-[11px] text-ink-muted">Relancé {formatAge(p.lastReminderAt)}</p>
                     )}
@@ -215,7 +218,7 @@ export default function CaseRoster() {
                   <td className="px-4 py-3 text-ink-muted">{p.declaredAt ? formatDate(p.declaredAt) : '—'}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-2">
-                      {open && isLate(p) && (
+                      {open && isLate(p) && p.reachable && (
                         <Button
                           size="sm"
                           variant="ghost"

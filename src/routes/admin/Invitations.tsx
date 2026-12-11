@@ -7,6 +7,8 @@ import { Dialog } from '@/components/ui/Dialog';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { TextField } from '@/components/ui/TextField';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
+import { AddMemberDialog } from '@/features/members/AddMemberDialog';
+import { LinkCard } from '@/features/members/LinkCard';
 import { adminApi } from '@/lib/api/endpoints';
 import { errorMessage } from '@/lib/api/client';
 import type { InvitationDto, InvitationStatus, Role } from '@/lib/api/types';
@@ -32,6 +34,9 @@ export default function AdminInvitations() {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('MEMBER');
   const [link, setLink] = useState<{ email: string; url: string } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [activation, setActivation] = useState<{ email: string; url: string } | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<InvitationDto | null>(null);
 
   const list = useQuery({ queryKey: queries.admin.invitations.queryKey, queryFn: adminApi.invitations });
@@ -68,7 +73,12 @@ export default function AdminInvitations() {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Invitations"
-        subtitle="Un nouveau membre reçoit un lien personnel, valable 14 jours, pour créer son compte."
+        subtitle="Un nouveau membre reçoit un lien personnel, valable 14 jours, pour créer son compte. Vous pouvez aussi l'ajouter vous-même, avec ou sans courriel."
+        actions={
+          <Button variant="secondary" onClick={() => setAdding(true)}>
+            Ajouter un membre
+          </Button>
+        }
       />
 
       <Card>
@@ -121,7 +131,27 @@ export default function AdminInvitations() {
       </Card>
 
       {link && (
-        <InviteLinkCard email={link.email} url={link.url} realDelivery={realDelivery} onDismiss={() => setLink(null)} />
+        <LinkCard email={link.email} url={link.url} realDelivery={realDelivery} onDismiss={() => setLink(null)} />
+      )}
+
+      {added && (
+        <p role="status" className="rounded-[var(--radius-card)] bg-accent-pale px-4 py-2.5 text-[13px] font-semibold text-accent">
+          {added} Retrouvez-le dans Membres.
+        </p>
+      )}
+      {activation && (
+        <LinkCard kind="activation" email={activation.email} url={activation.url} realDelivery={realDelivery} onDismiss={() => setActivation(null)} />
+      )}
+      {adding && (
+        <AddMemberDialog
+          canChooseRole={canChooseRole}
+          onClose={() => setAdding(false)}
+          onCreated={(created) => {
+            setAdding(false);
+            setAdded(`${created.member.fullName} (${created.member.rpnNumber}) a été ajouté.`);
+            setActivation(created.activationUrl && created.member.email ? { email: created.member.email, url: created.activationUrl } : null);
+          }}
+        />
       )}
 
       {list.isLoading ? (
@@ -214,54 +244,5 @@ export default function AdminInvitations() {
         </Dialog>
       )}
     </section>
-  );
-}
-
-/**
- * The link is shown once, right after it is created. Until real email delivery is switched on the
- * treasurer must pass it on themselves (WhatsApp, SMS…), so the copy button matters more than it looks.
- */
-function InviteLinkCard({
-  email,
-  url,
-  realDelivery,
-  onDismiss,
-}: {
-  email: string;
-  url: string;
-  realDelivery: boolean;
-  onDismiss: () => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Card className="border-l-4 border-l-accent">
-      <p className="text-[13px] font-extrabold text-ink">Invitation prête pour {email}</p>
-      <p className="mt-1 text-[12px] text-ink-muted">
-        {realDelivery
-          ? 'Un courriel contenant ce lien vient de lui être envoyé. Vous pouvez aussi le transmettre vous-même.'
-          : "Les courriels ne sont pas encore réellement envoyés : transmettez ce lien vous-même (WhatsApp, SMS, courriel personnel)."}
-      </p>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <input
-          readOnly
-          value={url}
-          aria-label="Lien d'invitation"
-          onFocus={(event) => event.currentTarget.select()}
-          className="h-10 min-w-0 flex-1 rounded-[var(--radius-input)] border border-border-subtle bg-surface-sunken px-3 font-mono text-[12px] text-ink"
-        />
-        <Button
-          size="sm"
-          onClick={() => {
-            void navigator.clipboard.writeText(url).then(() => setCopied(true));
-          }}
-        >
-          {copied ? 'Copié ✓' : 'Copier le lien'}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onDismiss}>
-          Fermer
-        </Button>
-      </div>
-      <p className="mt-2 text-[11px] text-ink-faint">Ce lien ne sera plus affiché : copiez-le maintenant ou renvoyez l'invitation plus tard.</p>
-    </Card>
   );
 }

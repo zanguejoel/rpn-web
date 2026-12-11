@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { RemindDialog } from '@/features/cases/RemindDialog';
+import { NoticeDialog } from '@/features/cases/NoticeDialog';
 import { remindSummary } from '@/features/cases/reminders';
 import { adminApi } from '@/lib/api/endpoints';
 import { errorMessage } from '@/lib/api/client';
@@ -17,6 +17,7 @@ const KIND: Record<EmailKind, string> = {
   CASE_ANNOUNCEMENT: 'Annonce de cas',
   DEADLINE_REMINDER: 'Rappel automatique',
   MANUAL_REMINDER: 'Relance',
+  CASE_NOTICE: 'Avis de cas',
   PROOF_REJECTED: 'Preuve rejetée',
   INVITATION: 'Invitation',
   PASSWORD_RESET: 'Mot de passe',
@@ -51,7 +52,7 @@ export default function AdminEmails() {
     <section className="flex flex-col gap-5">
       <PageHeader
         title="Courriels"
-        subtitle="Annonces de cas, rappels d'échéance, relances et invitations envoyés par le système."
+        subtitle="Annonces et avis de cas, rappels d'échéance, relances et invitations envoyés par le système."
         actions={
           <Button
             onClick={() => {
@@ -59,7 +60,7 @@ export default function AdminEmails() {
               setReminding(true);
             }}
           >
-            Envoyer un rappel
+            Envoyer un avis
           </Button>
         }
       />
@@ -82,12 +83,12 @@ export default function AdminEmails() {
       )}
 
       {reminding && (
-        <RemindDialog
+        <NoticeDialog
           onClose={() => setReminding(false)}
-          onSent={(result) => {
+          onSent={(result, audience) => {
             setReminding(false);
             setPage(0);
-            setRemindNote(remindSummary(result, realDelivery));
+            setRemindNote(remindSummary(result, realDelivery, audience === 'UNPAID' ? 'relance' : 'avis'));
           }}
         />
       )}

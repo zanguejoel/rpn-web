@@ -3,6 +3,8 @@ import type {
   AuditLogDto,
   ParticipantsResponse,
   CreatedMemberDto,
+  FinanceSummaryDto,
+  NoticeAudience,
   SettingsDto,
   EmailDto,
   InvitationDto,
@@ -97,6 +99,10 @@ export const adminApi = {
   /** null goes back to the association's default. */
   changeUrgency: (caseId: string, days: number | null) =>
     api.put<CaseDetailDto>(`/cases/${caseId}/urgency`, { days }),
+  /** A notice about an open case. memberIds narrows the audience; note is added to the message. */
+  notify: (caseId: string, input: { audience: NoticeAudience; memberIds?: string[]; note?: string }) =>
+    api.post<RemindResult>(`/cases/${caseId}/notices`, input),
+  finances: () => api.get<FinanceSummaryDto>('/admin/finances'),
   /** memberIds omitted: every late participant. */
   remind: (caseId: string, memberIds?: string[]) =>
     api.post<RemindResult>(`/cases/${caseId}/reminders`, memberIds ? { memberIds } : {}),

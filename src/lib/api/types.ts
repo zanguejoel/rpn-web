@@ -149,6 +149,7 @@ export type AuditAction =
   | 'PAYMENT_RECORDED'
   | 'SETTINGS_UPDATED'
   | 'REMINDERS_SENT'
+  | 'CASE_NOTICE_SENT'
   | 'MEMBER_CREATED'
   | 'MEMBER_ACTIVATION_SENT'
   | 'MEMBER_DEACTIVATED'
@@ -175,6 +176,44 @@ export interface SettingsDto {
 export interface PresignedUpload {
   uploadUrl: string;
   storageKey: string;
+}
+
+/** Who a notice goes to: the unpaid (a payment reminder), every participant, or every active member. */
+export type NoticeAudience = 'UNPAID' | 'PARTICIPANTS' | 'ALL_MEMBERS';
+
+export interface CaseFinanceDto {
+  id: string;
+  caseNumber: string;
+  deceasedName: string;
+  status: CaseStatus;
+  deadline: string;
+  urgent: boolean;
+  participants: number;
+  contributionPerMemberCents: number;
+  targetCents: number;
+  /** Confirmed payments only. */
+  collectedCents: number;
+  /** Declared, awaiting a treasurer's validation; always 0 on a closed case. */
+  pendingCents: number;
+  /** Target less collected and pending; on a closed case, the shortfall it ended with. */
+  outstandingCents: number;
+  confirmedCount: number;
+  pendingCount: number;
+  progressPercent: number;
+}
+
+export interface FinanceSummaryDto {
+  totals: {
+    openCases: number;
+    closedCases: number;
+    targetCents: number;
+    collectedCents: number;
+    pendingCents: number;
+    outstandingOpenCents: number;
+    shortfallClosedCents: number;
+    collectionRatePercent: number;
+  };
+  cases: CaseFinanceDto[];
 }
 
 export type CaseListFilter = 'all' | 'active' | 'urgent' | 'closed';
@@ -215,6 +254,7 @@ export type EmailKind =
   | 'CASE_ANNOUNCEMENT'
   | 'DEADLINE_REMINDER'
   | 'MANUAL_REMINDER'
+  | 'CASE_NOTICE'
   | 'PROOF_REJECTED'
   | 'INVITATION'
   | 'PASSWORD_RESET'

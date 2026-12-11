@@ -22,5 +22,6 @@ export const queries = createQueryKeyStore({
     invitations: null,
     emails: (page: number) => [page],
     emailDelivery: null,
+    finances: null,
   },
 });

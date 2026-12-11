@@ -16,6 +16,8 @@ export const queries = createQueryKeyStore({
   admin: {
     pendingContributions: (page: number) => [page],
     members: (page: number) => [page],
+    member: (id: string) => [id],
+    memberBalances: null,
     participants: (caseId: string) => [caseId],
     auditLog: (page: number) => [page],
     settings: null,

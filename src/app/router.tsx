@@ -25,6 +25,7 @@ const AdminCases = lazy(() => import('@/routes/admin/Cases'));
 const AdminOpenCase = lazy(() => import('@/routes/admin/OpenCase'));
 const AdminCaseRoster = lazy(() => import('@/routes/admin/CaseRoster'));
 const AdminMembers = lazy(() => import('@/routes/admin/Members'));
+const AdminMemberDetail = lazy(() => import('@/routes/admin/MemberDetail'));
 const AdminInvitations = lazy(() => import('@/routes/admin/Invitations'));
 const AdminFinances = lazy(() => import('@/routes/admin/Finances'));
 const AdminExports = lazy(() => import('@/routes/admin/Exports'));
@@ -76,6 +77,7 @@ const routes: RouteObject[] = [
               { path: 'cas/nouveau', element: lazyBoundary(<AdminOpenCase />) },
               { path: 'cas/:caseId', element: lazyBoundary(<AdminCaseRoster />) },
               { path: 'membres', element: lazyBoundary(<AdminMembers />) },
+              { path: 'membres/:memberId', element: lazyBoundary(<AdminMemberDetail />) },
               { path: 'invitations', element: lazyBoundary(<AdminInvitations />) },
               { path: 'finances', element: lazyBoundary(<AdminFinances />) },
               { path: 'exports', element: lazyBoundary(<AdminExports />) },

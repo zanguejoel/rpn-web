@@ -23,6 +23,7 @@ const ACTION: Record<AuditAction, { label: string; tone: BadgeTone }> = {
   MEMBER_CREATED: { label: 'Membre ajouté', tone: 'neutral' },
   MEMBER_ACTIVATION_SENT: { label: 'Lien d\'activation', tone: 'neutral' },
   MEMBER_DEACTIVATED: { label: 'Compte révoqué', tone: 'urgent' },
+  MEMBER_UPDATED: { label: 'Membre modifié', tone: 'neutral' },
   MEMBER_REACTIVATED: { label: 'Compte réactivé', tone: 'neutral' },
 };
 

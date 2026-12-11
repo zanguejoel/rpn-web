@@ -3,6 +3,8 @@ import type {
   AuditLogDto,
   ParticipantsResponse,
   CreatedMemberDto,
+  MemberBalanceDto,
+  MemberDetailDto,
   FinanceSummaryDto,
   NoticeAudience,
   SettingsDto,
@@ -82,6 +84,11 @@ export const adminApi = {
   /** email sets or corrects the address of an account never activated. */
   sendActivation: (memberId: string, email?: string) =>
     api.post<CreatedMemberDto>(`/admin/members/${memberId}/activation`, email ? { email } : {}),
+  memberDetail: (memberId: string) => api.get<MemberDetailDto>(`/admin/members/${memberId}`),
+  memberBalances: () => api.get<MemberBalanceDto[]>('/admin/members/balances'),
+  /** Fields left out are unchanged. */
+  updateMember: (memberId: string, input: { fullName?: string; email?: string; role?: Role }) =>
+    api.patch<MemberDto>(`/admin/members/${memberId}`, input),
   deactivateMember: (memberId: string) => api.post<MemberDto>(`/admin/members/${memberId}/deactivate`),
   reactivateMember: (memberId: string) => api.post<MemberDto>(`/admin/members/${memberId}/reactivate`),
   participants: (caseId: string) => api.get<ParticipantsResponse>(`/cases/${caseId}/participants`),

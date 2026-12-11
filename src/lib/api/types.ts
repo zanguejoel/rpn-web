@@ -38,6 +38,49 @@ export interface MemberDto {
 }
 
 /** activationUrl is shown once, like an invitation link; null without an email. */
+export interface MemberCaseDto {
+  caseId: string;
+  caseNumber: string;
+  deceasedName: string;
+  caseStatus: CaseStatus;
+  deadline: string;
+  /** False when they paid towards a case they were not listed on. */
+  participant: boolean;
+  contributionPerMemberCents: number;
+  /** NONE when nothing was declared or recorded; otherwise the latest contribution's status. */
+  status: ContributionStatus | 'NONE';
+  contributionId: string | null;
+  amountCents: number | null;
+  method: ContributionMethod | null;
+  declaredAt: string | null;
+  validatedAt: string | null;
+  recordedManually: boolean;
+  rejectionReason: string | null;
+  /** The per-member amount while the case is open and nothing is paid or pending; else 0. */
+  owedCents: number;
+}
+
+export interface MemberDetailDto {
+  member: MemberDto;
+  createdAt: string;
+  finances: {
+    paidCents: number;
+    pendingCents: number;
+    owedCents: number;
+    cases: number;
+    paidCases: number;
+    owedCases: number;
+    items: MemberCaseDto[];
+  };
+}
+
+/** What a member owes across open cases; members owing nothing are not listed. */
+export interface MemberBalanceDto {
+  memberId: string;
+  owedCents: number;
+  owedCases: number;
+}
+
 export interface CreatedMemberDto {
   member: MemberDto;
   activationUrl: string | null;
@@ -153,7 +196,8 @@ export type AuditAction =
   | 'MEMBER_CREATED'
   | 'MEMBER_ACTIVATION_SENT'
   | 'MEMBER_DEACTIVATED'
-  | 'MEMBER_REACTIVATED';
+  | 'MEMBER_REACTIVATED'
+  | 'MEMBER_UPDATED';
 
 export interface AuditLogDto {
   id: string;

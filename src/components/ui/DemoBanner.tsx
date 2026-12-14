@@ -1,9 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api/client';
-
-interface PublicConfig {
-  demo: boolean;
-}
+import { usePublicConfig } from '@/lib/api/publicConfig';
 
 /**
  * Permanent notice that this deployment is a demonstration.
@@ -14,12 +9,7 @@ interface PublicConfig {
  * a real data leak.
  */
 export function DemoBanner() {
-  const config = useQuery({
-    queryKey: ['public-config'],
-    queryFn: () => api.get<PublicConfig>('/config'),
-    staleTime: Infinity,
-    retry: false,
-  });
+  const config = usePublicConfig();
 
   if (!config.data?.demo) return null;
 

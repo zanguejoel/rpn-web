@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { DemoBanner } from '@/components/ui/DemoBanner';
 import { FlagStripe } from '@/components/ui/FlagStripe';
+import { DemoAccounts } from '@/features/auth/DemoAccounts';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { errorMessage } from '@/lib/api/client';
 
@@ -110,6 +111,8 @@ export default function Login() {
             Première fois ? Contactez votre administrateur RPN pour recevoir votre invitation.
           </p>
         </form>
+
+        <DemoAccounts />
         </main>
       </div>
     </div>
